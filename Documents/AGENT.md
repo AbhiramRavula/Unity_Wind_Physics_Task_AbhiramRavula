@@ -6,6 +6,14 @@ This file tracks all changes, additions, and architectural decisions made by the
 
 ## Change Log
 
+### [2026-12-07] — Added Unity Play Link to `README.md`
+- **Updated:**
+  - `README.md` — Added playable Unity Play link (`https://play.unity.com/en/games/2e279af3-6aa4-499e-a05b-fc289792c67c/dronesim`) at the top of the README.
+
+### [2026-12-07] — Generated Submission PDF (`Abhiram_details.pdf`)
+- **Created/Updated:**
+  - `Documents/Abhiram_details.pdf` — Candidate submission PDF with personal/educational/experience details, Current CTC (`None (Last internship stipend: 15,000 per month)`), clickable GitHub repository link, clickable Google Drive link (build/zip), and embedded UI/gameplay screenshots (`MenuScreenShot.png`, `gameplay.png`).
+
 ### [2026-12-07] — Embedded Screenshots, Demo Video & Excel Link in `README.md`
 - **Updated:**
   - `README.md` — Embedded `Documents/MenuScreenShot.png` and `Documents/gameplay.png`, added inline `<video>` player + fallback link for `Documents/DemoVideo.mp4`, and linked `Documents/Game_Physics_And_Parameters.xlsx`.

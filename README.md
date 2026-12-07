@@ -2,7 +2,8 @@
 
 A functional Unity 3D prototype built for the **Unity Game Programmer Skill Assessment Task** (`Unity 6000.0.85f2`, Universal Render Pipeline).
 
-**Repository:** https://github.com/AbhiramRavula/Unity_Wind_Physics_Task_AbhiramRavula
+**Repository:** https://github.com/AbhiramRavula/Unity_Wind_Physics_Task_AbhiramRavula  
+**Playable Demo (Unity Play):** https://play.unity.com/en/games/2e279af3-6aa4-499e-a05b-fc289792c67c/dronesim
 
 ---
 
