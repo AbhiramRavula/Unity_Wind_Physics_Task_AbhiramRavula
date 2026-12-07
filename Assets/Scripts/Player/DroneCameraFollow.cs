@@ -19,7 +19,8 @@ namespace DroneCombat
         {
             if (target == null) return;
 
-            Vector3 desiredPosition = target.TransformPoint(localOffset);
+            // Use position + rotation * offset so PlayerDrone's scale does not multiply camera distance
+            Vector3 desiredPosition = target.position + (target.rotation * localOffset);
             transform.position = Vector3.SmoothDamp(transform.position, desiredPosition, ref velocityRef, positionSmoothTime);
 
             Vector3 lookTarget = target.position + target.forward * lookAheadDistance;

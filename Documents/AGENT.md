@@ -6,6 +6,10 @@ This file tracks all changes, additions, and architectural decisions made by the
 
 ## Change Log
 
+### [2026-12-07] — Fixed `DroneCameraFollow` Scale-Independent Offset
+- **Updated:**
+  - `Assets/Scripts/Player/DroneCameraFollow.cs` — Replaced `target.TransformPoint(localOffset)` with `target.position + (target.rotation * localOffset)` so scaling `PlayerDrone` no longer multiplies the camera distance.
+
 ### [2026-12-07] — Created Physics & Parameters Excel Workbook
 - **Created:**
   - `Documents/Game_Physics_And_Parameters.xlsx` — Multi-sheet Excel workbook documenting project metadata, Unity physics settings, `DroneController` / `DroneHealth` / `DroneCameraFollow` defaults, `Missile` & `EnemyProjectile` velocities/forces, and `EnemyAI` / `GameManager` parameters.
