@@ -4,23 +4,34 @@ namespace DroneCombat
 {
     /// <summary>
     /// Controls player drone flight (W/S forward/back, A/D yaw, Q ascend, E descend)
-    /// and missile firing (Spacebar), along with thruster VFX and engine audio.
+    /// with realistic inertia, pitch/roll banking, hover bobbing, rotor spin,
+    /// and crosshair-aimed missile firing (Spacebar).
     /// </summary>
     [RequireComponent(typeof(Rigidbody))]
     public class DroneController : MonoBehaviour
     {
-        [Header("Movement Settings")]
+        [Header("Movement & Inertia Settings")]
         [SerializeField] private float moveSpeed = 14f;
         [SerializeField] private float verticalSpeed = 9f;
         [SerializeField] private float yawSpeed = 100f;
-        [SerializeField] private float movementSmoothing = 8f;
+        [SerializeField] private float movementSmoothing = 4f;
+        [SerializeField] private float yawSmoothing = 8f;
         [SerializeField] private float minAltitude = 1.2f;
         [SerializeField] private float maxAltitude = 35f;
 
-        [Header("Visual Tilt (Optional)")]
+        [Header("Quadcopter Visual Feel")]
         [SerializeField] private Transform visualModel;
-        [SerializeField] private float maxPitchTilt = 12f;
+        [SerializeField] private float maxPitchTilt = 14f;
+        [SerializeField] private float maxRollTilt = 18f;
         [SerializeField] private float tiltSmoothing = 6f;
+        [SerializeField] private float hoverBobAmplitude = 0.06f;
+        [SerializeField] private float hoverBobFrequency = 2.2f;
+
+        [Header("Rotors (Optional)")]
+        [SerializeField] private Transform[] rotors;
+        [SerializeField] private Vector3 rotorSpinAxis = Vector3.up;
+        [SerializeField] private float idleRotorSpeed = 650f;
+        [SerializeField] private float boostRotorSpeed = 1150f;
 
         [Header("Weapon Settings")]
         [SerializeField] private GameObject missilePrefab;
@@ -35,6 +46,11 @@ namespace DroneCombat
 
         private Rigidbody rb;
         private Vector3 currentVelocity;
+        private float currentYawRate;
+        private float forwardInput;
+        private float verticalInput;
+        private float yawInput;
+        private Vector3 visualInitialLocalPos;
         private float nextFireTime;
         private bool controlsEnabled = true;
 
@@ -43,6 +59,18 @@ namespace DroneCombat
             rb = GetComponent<Rigidbody>();
             rb.useGravity = false;
             rb.freezeRotation = true;
+            rb.interpolation = RigidbodyInterpolation.Interpolate;
+
+            if (visualModel == transform)
+            {
+                Debug.LogWarning("[DroneController] Visual Model cannot be the root PlayerDrone Transform. Clearing reference to prevent locking movement.");
+                visualModel = null;
+            }
+
+            if (visualModel != null)
+            {
+                visualInitialLocalPos = visualModel.localPosition;
+            }
         }
 
         private void Update()
@@ -57,9 +85,10 @@ namespace DroneCombat
                 return;
             }
 
-            HandleYaw();
+            ReadMovementInputs();
             HandleFiring();
-            UpdateVisualTilt();
+            UpdateVisualFeel();
+            UpdateRotors();
             UpdateAudioAndVFX();
         }
 
@@ -71,7 +100,8 @@ namespace DroneCombat
                 return;
             }
 
-            HandleMovement();
+            HandleYawFixed();
+            HandleMovementFixed();
         }
 
         public void SetControlsEnabled(bool enabled)
@@ -81,35 +111,42 @@ namespace DroneCombat
             {
                 rb.linearVelocity = Vector3.zero;
                 currentVelocity = Vector3.zero;
+                currentYawRate = 0f;
             }
         }
 
-        private void HandleYaw()
+        private void ReadMovementInputs()
         {
-            float yawInput = 0f;
-            if (Input.GetKey(KeyCode.A)) yawInput -= 1f;
-            if (Input.GetKey(KeyCode.D)) yawInput += 1f;
-
-            if (Mathf.Abs(yawInput) > 0.01f)
-            {
-                transform.Rotate(Vector3.up, yawInput * yawSpeed * Time.deltaTime, Space.World);
-            }
-        }
-
-        private void HandleMovement()
-        {
-            float forwardInput = 0f;
+            forwardInput = 0f;
             if (Input.GetKey(KeyCode.W)) forwardInput += 1f;
             if (Input.GetKey(KeyCode.S)) forwardInput -= 1f;
 
-            float verticalInput = 0f;
+            verticalInput = 0f;
             if (Input.GetKey(KeyCode.Q)) verticalInput += 1f; // Q = Ascend
             if (Input.GetKey(KeyCode.E)) verticalInput -= 1f; // E = Descend
 
+            yawInput = 0f;
+            if (Input.GetKey(KeyCode.A)) yawInput -= 1f;
+            if (Input.GetKey(KeyCode.D)) yawInput += 1f;
+        }
+
+        private void HandleYawFixed()
+        {
+            float targetYawRate = yawInput * yawSpeed;
+            currentYawRate = Mathf.Lerp(currentYawRate, targetYawRate, yawSmoothing * Time.fixedDeltaTime);
+
+            if (Mathf.Abs(currentYawRate) > 0.01f)
+            {
+                Quaternion deltaRot = Quaternion.Euler(0f, currentYawRate * Time.fixedDeltaTime, 0f);
+                rb.MoveRotation(rb.rotation * deltaRot);
+            }
+        }
+
+        private void HandleMovementFixed()
+        {
             Vector3 targetVelocity = (transform.forward * (forwardInput * moveSpeed))
                                    + (Vector3.up * (verticalInput * verticalSpeed));
 
-            // Clamp vertical velocity near altitude bounds
             if (transform.position.y >= maxAltitude && targetVelocity.y > 0f)
             {
                 targetVelocity.y = 0f;
@@ -177,16 +214,41 @@ namespace DroneCombat
             return aimDirection.sqrMagnitude > 0.001f ? Quaternion.LookRotation(aimDirection) : firePoint.rotation;
         }
 
-        private void UpdateVisualTilt()
+        private void UpdateVisualFeel()
         {
             if (visualModel == null) return;
 
-            float forwardInput = 0f;
-            if (Input.GetKey(KeyCode.W)) forwardInput += 1f;
-            if (Input.GetKey(KeyCode.S)) forwardInput -= 1f;
+            // Pitch forward/back based on actual forward velocity
+            float forwardSpeedRatio = Mathf.Clamp(Vector3.Dot(currentVelocity, transform.forward) / moveSpeed, -1f, 1f);
+            float pitchAngle = forwardSpeedRatio * maxPitchTilt;
 
-            Quaternion targetRot = Quaternion.Euler(forwardInput * maxPitchTilt, 0f, 0f);
+            // Bank (roll) into turns based on current yaw rate
+            float yawRatio = Mathf.Clamp(currentYawRate / yawSpeed, -1f, 1f);
+            float rollAngle = -yawRatio * maxRollTilt;
+
+            Quaternion targetRot = Quaternion.Euler(pitchAngle, 0f, rollAngle);
             visualModel.localRotation = Quaternion.Slerp(visualModel.localRotation, targetRot, tiltSmoothing * Time.deltaTime);
+
+            // Subtle hover bobbing
+            float bobOffset = Mathf.Sin(Time.time * hoverBobFrequency) * hoverBobAmplitude;
+            visualModel.localPosition = visualInitialLocalPos + new Vector3(0f, bobOffset, 0f);
+        }
+
+        private void UpdateRotors()
+        {
+            if (rotors == null || rotors.Length == 0) return;
+
+            bool isAscendingOrMoving = Input.GetKey(KeyCode.Q) || currentVelocity.sqrMagnitude > 0.5f;
+            float spinSpeed = isAscendingOrMoving ? boostRotorSpeed : idleRotorSpeed;
+
+            Vector3 worldSpinAxis = transform.TransformDirection(rotorSpinAxis.normalized);
+            foreach (Transform rotor in rotors)
+            {
+                if (rotor != null)
+                {
+                    rotor.Rotate(worldSpinAxis, spinSpeed * Time.deltaTime, Space.World);
+                }
+            }
         }
 
         private void UpdateAudioAndVFX()

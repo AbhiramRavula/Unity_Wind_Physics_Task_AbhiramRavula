@@ -6,6 +6,44 @@ This file tracks all changes, additions, and architectural decisions made by the
 
 ## Change Log
 
+### [2026-12-07] — Embedded Screenshots, Demo Video & Excel Link in `README.md`
+- **Updated:**
+  - `README.md` — Embedded `Documents/MenuScreenShot.png` and `Documents/gameplay.png`, added inline `<video>` player + fallback link for `Documents/DemoVideo.mp4`, and linked `Documents/Game_Physics_And_Parameters.xlsx`.
+
+### [2026-12-07] — Added Free Asset Store Credits to `README.md`
+- **Updated:**
+  - `README.md` — Added `## Assets Used (Unity Asset Store — Free)` listing `FREE Drone Controller / Mini Drone Set 1`, `Low Poly Soldiers Demo`, `War FX`, and `Free Weapon Sound Effects`.
+
+### [2026-12-07] — Final Sync of `Game_Physics_And_Parameters.xlsx` and `README.md`
+- **Updated:**
+  - `Documents/Game_Physics_And_Parameters.xlsx` — Synced `idleRotorSpeed` (`650`), `boostRotorSpeed` (`1150`), `rb.interpolation` (`Interpolate`), and `Missile.cs` `rb.collisionDetectionMode` (`ContinuousDynamic`).
+  - `README.md` — Updated with interpolated flight, scale-independent follow camera, and swept `SphereCast` anti-tunneling details.
+
+### [2026-12-07] — Fixed `Missile.cs` Self-Hit on `SphereCastAll`
+- **Updated:**
+  - `Assets/Scripts/Combat/Missile.cs` — Updated `IsSelfOrPlayerCollider()` so `SphereCastAll` ignores the missile's own `Transform` / children (`col.transform == transform || col.transform.IsChildOf(transform)`), fixing immediate self-explosion on spawn, and removed temporary diagnostic logs.
+
+### [2026-12-07] — Fixed Drone Jitter & Propeller Rotation in `DroneController.cs`
+- **Updated:**
+  - `Assets/Scripts/Player/DroneController.cs` — Enabled `RigidbodyInterpolation.Interpolate` in `Awake()`, moved yaw rotation to `rb.MoveRotation()` inside `FixedUpdate()` to eliminate camera/physics jitter, and updated `UpdateRotors()` to spin around `transform.TransformDirection(rotorSpinAxis)` in `Space.World` at `650°/s` idle / `1150°/s` boost (avoiding FBX axis mismatches and strobe/wagon-wheel aliasing).
+
+### [2026-12-07] — Updated Excel Counts (4 Enemies, 4 Targets) & Missile Parameters
+- **Updated:**
+  - `Documents/Game_Physics_And_Parameters.xlsx` — Updated `Enemy Count (Scene)` and `Dummy Target Count (Scene)` to `4` (matching `MainScene.unity`) and added `Missile.hitCheckRadius = 0.25 m`.
+
+### [2026-12-07] — Fixed Drone Movement Lock & Missile Self-Explosion at `FirePoint`
+- **Updated:**
+  - `Assets/Scripts/Player/DroneController.cs` — Added guard in `Awake()` so if `visualModel` is accidentally assigned to the root `PlayerDrone` Transform, it clears the reference instead of overwriting `transform.position` and locking the drone in place.
+  - `Assets/Scripts/Combat/Missile.cs` — Added `IsPlayerCollider()` check (`CompareTag("Player") || GetComponentInParent<DroneController>() != null`) so missiles ignore all colliders in the `PlayerDrone` hierarchy (including untagged child colliders near `FirePoint`).
+
+### [2026-12-07] — Added Swept `SphereCast` Anti-Tunneling to `Missile.cs`
+- **Updated:**
+  - `Assets/Scripts/Combat/Missile.cs` — Enabled `CollisionDetectionMode.ContinuousDynamic` in `Awake()` and added swept `Physics.SphereCastAll` in `FixedUpdate()` (`hitCheckRadius = 0.25m`) so fast missiles consistently register hits on soldiers and targets without tunneling.
+
+### [2026-12-07] — Upgraded `DroneController` for Realistic Quadcopter Feel
+- **Updated:**
+  - `Assets/Scripts/Player/DroneController.cs` — Added smooth yaw inertia (`yawSmoothing = 8`), air-drag movement inertia (`movementSmoothing = 4`), velocity-based pitch & turn roll banking (`maxPitchTilt = 14`, `maxRollTilt = 18`), subtle hover bobbing (`hoverBobAmplitude = 0.06`, `hoverBobFrequency = 2.2`), and optional rotor spin (`rotors`, `idleRotorSpeed`, `boostRotorSpeed`).
+
 ### [2026-12-07] — Fixed `DroneCameraFollow` Scale-Independent Offset
 - **Updated:**
   - `Assets/Scripts/Player/DroneCameraFollow.cs` — Replaced `target.TransformPoint(localOffset)` with `target.position + (target.rotation * localOffset)` so scaling `PlayerDrone` no longer multiplies the camera distance.

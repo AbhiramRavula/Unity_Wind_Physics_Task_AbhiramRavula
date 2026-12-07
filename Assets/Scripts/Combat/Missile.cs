@@ -3,7 +3,8 @@ using UnityEngine;
 namespace DroneCombat
 {
     /// <summary>
-    /// Rigidbody-driven player missile. Explodes on collision and destroys Enemies or Targets.
+    /// Rigidbody-driven player missile with swept SphereCast anti-tunneling detection.
+    /// Explodes on collision and destroys Enemies or Targets.
     /// </summary>
     [RequireComponent(typeof(Rigidbody))]
     public class Missile : MonoBehaviour
@@ -11,6 +12,7 @@ namespace DroneCombat
         [Header("Missile Settings")]
         [SerializeField] private float speed = 45f;
         [SerializeField] private float lifeTime = 5f;
+        [SerializeField] private float hitCheckRadius = 0.25f;
         [SerializeField] private float explosionSoundVolume = 0.85f;
 
         [Header("Effects")]
@@ -18,30 +20,65 @@ namespace DroneCombat
         [SerializeField] private AudioClip explosionClip;
 
         private Rigidbody rb;
+        private Vector3 previousPosition;
         private bool hasExploded;
 
         private void Awake()
         {
             rb = GetComponent<Rigidbody>();
             rb.useGravity = false;
+            rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
         }
 
         private void Start()
         {
+            previousPosition = transform.position;
             rb.linearVelocity = transform.forward * speed;
             Destroy(gameObject, lifeTime);
+        }
+
+        private void FixedUpdate()
+        {
+            if (hasExploded) return;
+
+            // Swept SphereCast between last physics position and current position to prevent tunneling
+            Vector3 delta = transform.position - previousPosition;
+            float distance = delta.magnitude;
+
+            if (distance > 0.001f)
+            {
+                RaycastHit[] hits = Physics.SphereCastAll(previousPosition, hitCheckRadius, delta.normalized, distance);
+                foreach (RaycastHit hit in hits)
+                {
+                    if (IsSelfOrPlayerCollider(hit.collider)) continue;
+
+                    hasExploded = true;
+                    transform.position = hit.point;
+                    HandleHit(hit.collider.gameObject);
+                    Explode();
+                    return;
+                }
+            }
+
+            previousPosition = transform.position;
         }
 
         private void OnCollisionEnter(Collision collision)
         {
             if (hasExploded) return;
-
-            // Ignore hitting the player drone itself
-            if (collision.gameObject.CompareTag("Player")) return;
+            if (IsSelfOrPlayerCollider(collision.collider)) return;
 
             hasExploded = true;
             HandleHit(collision.gameObject);
             Explode();
+        }
+
+        private bool IsSelfOrPlayerCollider(Collider col)
+        {
+            return col.transform == transform
+                || col.transform.IsChildOf(transform)
+                || col.CompareTag("Player")
+                || col.GetComponentInParent<DroneController>() != null;
         }
 
         private void HandleHit(GameObject hitObject)
