@@ -140,12 +140,41 @@ namespace DroneCombat
                 return;
             }
 
-            Instantiate(missilePrefab, firePoint.position, firePoint.rotation);
+            Quaternion spawnRotation = GetCrosshairAimRotation();
+            Instantiate(missilePrefab, firePoint.position, spawnRotation);
 
             if (sfxAudioSource != null && missileFireClip != null)
             {
                 sfxAudioSource.PlayOneShot(missileFireClip);
             }
+        }
+
+        private Quaternion GetCrosshairAimRotation()
+        {
+            Camera cam = Camera.main;
+            if (cam == null) return firePoint.rotation;
+
+            Ray ray = cam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
+            Vector3 targetPoint = ray.GetPoint(150f);
+            float closestDist = float.MaxValue;
+
+            RaycastHit[] hits = Physics.RaycastAll(ray, 200f);
+            foreach (RaycastHit hit in hits)
+            {
+                if (hit.transform == transform || hit.transform.IsChildOf(transform))
+                {
+                    continue;
+                }
+
+                if (hit.distance < closestDist)
+                {
+                    closestDist = hit.distance;
+                    targetPoint = hit.point;
+                }
+            }
+
+            Vector3 aimDirection = (targetPoint - firePoint.position).normalized;
+            return aimDirection.sqrMagnitude > 0.001f ? Quaternion.LookRotation(aimDirection) : firePoint.rotation;
         }
 
         private void UpdateVisualTilt()

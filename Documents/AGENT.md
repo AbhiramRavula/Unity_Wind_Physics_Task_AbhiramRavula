@@ -6,6 +6,21 @@ This file tracks all changes, additions, and architectural decisions made by the
 
 ## Change Log
 
+### [2026-12-07] — Created Physics & Parameters Excel Workbook
+- **Created:**
+  - `Documents/Game_Physics_And_Parameters.xlsx` — Multi-sheet Excel workbook documenting project metadata, Unity physics settings, `DroneController` / `DroneHealth` / `DroneCameraFollow` defaults, `Missile` & `EnemyProjectile` velocities/forces, and `EnemyAI` / `GameManager` parameters.
+
+### [2026-12-07] — Updated `README.md` & Audited Submission Readiness
+- **Updated:**
+  - `README.md` — Added GitHub repository link (`https://github.com/AbhiramRavula/Unity_Wind_Physics_Task_AbhiramRavula`), finalized controls, implemented features list, and known limitations.
+- **Audited:**
+  - Confirmed `MainScene.unity` has baked `NavMeshData`, tags, `EnemyAI` waypoints/firepoints, `DroneController` audio, and UI bindings.
+  - Flagged remaining items: add `MainScene.unity` to Build Settings (`EditorBuildSettings.asset`), add thruster `ParticleSystem` to `PlayerDrone`, create playable build, and add screenshots/demo video.
+
+### [2026-12-06] — Added Crosshair Raycast Aiming to `DroneController`
+- **Updated:**
+  - `Assets/Scripts/Player/DroneController.cs` — Updated `FireMissile()` with `GetCrosshairAimRotation()` to raycast from the center of `Camera.main` `(0.5, 0.5)` (ignoring the drone's own colliders) and aim spawned missiles directly at the crosshair target point.
+
 ### [2026-12-05] — Core C# Gameplay, Enemy AI & UI Scripts Created
 - **Created:**
   - `Assets/Scripts/Player/DroneController.cs` — Keyboard flight (`W/S` move, `A/D` yaw, `Q` ascend, `E` descend), `Spacebar` missile firing, visual tilt, thruster VFX, engine/fire audio.
