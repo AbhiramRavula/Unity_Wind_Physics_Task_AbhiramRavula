@@ -6,6 +6,11 @@ This file tracks all changes, additions, and architectural decisions made by the
 
 ## Change Log
 
+### [2026-12-08] — Enabled Real-Time Pitch & Roll Banking Without Separate `visualModel`
+- **Updated:**
+  - `Assets/Scripts/Player/DroneController.cs` — Applied smooth pitch (`W/S`) and roll/bank (`A/D`) directly to `rb.MoveRotation()` when `visualModel` is `null` (using horizontal `currentYawAngle` for flight forward direction).
+  - `Assets/Scripts/Player/DroneCameraFollow.cs` — Used horizontal yaw (`Quaternion.Euler(0, target.eulerAngles.y, 0)`) so the camera stays level and smooth while the drone banks and pitches.
+
 ### [2026-12-07] — Added Unity Play Link to `README.md`
 - **Updated:**
   - `README.md` — Added playable Unity Play link (`https://play.unity.com/en/games/2e279af3-6aa4-499e-a05b-fc289792c67c/dronesim`) at the top of the README.

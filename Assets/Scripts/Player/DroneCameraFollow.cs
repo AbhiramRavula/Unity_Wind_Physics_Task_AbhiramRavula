@@ -19,11 +19,12 @@ namespace DroneCombat
         {
             if (target == null) return;
 
-            // Use position + rotation * offset so PlayerDrone's scale does not multiply camera distance
-            Vector3 desiredPosition = target.position + (target.rotation * localOffset);
+            // Use horizontal yaw only so drone pitch/roll banking doesn't tilt the camera
+            Quaternion flatYaw = Quaternion.Euler(0f, target.eulerAngles.y, 0f);
+            Vector3 desiredPosition = target.position + (flatYaw * localOffset);
             transform.position = Vector3.SmoothDamp(transform.position, desiredPosition, ref velocityRef, positionSmoothTime);
 
-            Vector3 lookTarget = target.position + target.forward * lookAheadDistance;
+            Vector3 lookTarget = target.position + (flatYaw * Vector3.forward) * lookAheadDistance;
             Quaternion desiredRotation = Quaternion.LookRotation(lookTarget - transform.position, Vector3.up);
             transform.rotation = Quaternion.Slerp(transform.rotation, desiredRotation, rotationSmoothSpeed * Time.deltaTime);
         }

@@ -46,7 +46,10 @@ namespace DroneCombat
 
         private Rigidbody rb;
         private Vector3 currentVelocity;
+        private float currentYawAngle;
         private float currentYawRate;
+        private float currentPitchAngle;
+        private float currentRollAngle;
         private float forwardInput;
         private float verticalInput;
         private float yawInput;
@@ -60,6 +63,7 @@ namespace DroneCombat
             rb.useGravity = false;
             rb.freezeRotation = true;
             rb.interpolation = RigidbodyInterpolation.Interpolate;
+            currentYawAngle = transform.eulerAngles.y;
 
             if (visualModel == transform)
             {
@@ -107,11 +111,19 @@ namespace DroneCombat
         public void SetControlsEnabled(bool enabled)
         {
             controlsEnabled = enabled;
-            if (!enabled && rb != null)
+            if (enabled)
+            {
+                currentYawAngle = transform.eulerAngles.y;
+                currentPitchAngle = 0f;
+                currentRollAngle = 0f;
+            }
+            else if (rb != null)
             {
                 rb.linearVelocity = Vector3.zero;
                 currentVelocity = Vector3.zero;
                 currentYawRate = 0f;
+                currentPitchAngle = 0f;
+                currentRollAngle = 0f;
             }
         }
 
@@ -134,17 +146,36 @@ namespace DroneCombat
         {
             float targetYawRate = yawInput * yawSpeed;
             currentYawRate = Mathf.Lerp(currentYawRate, targetYawRate, yawSmoothing * Time.fixedDeltaTime);
+            currentYawAngle += currentYawRate * Time.fixedDeltaTime;
 
-            if (Mathf.Abs(currentYawRate) > 0.01f)
+            Quaternion flatYaw = Quaternion.Euler(0f, currentYawAngle, 0f);
+            Vector3 flatForward = flatYaw * Vector3.forward;
+
+            // Compute pitch (W/S) and roll/bank (A/D) angles
+            float forwardSpeedRatio = Mathf.Clamp(Vector3.Dot(currentVelocity, flatForward) / moveSpeed, -1f, 1f);
+            float targetPitch = forwardSpeedRatio * maxPitchTilt;
+
+            float yawRatio = Mathf.Clamp(currentYawRate / yawSpeed, -1f, 1f);
+            float targetRoll = -yawRatio * maxRollTilt;
+
+            currentPitchAngle = Mathf.Lerp(currentPitchAngle, targetPitch, tiltSmoothing * Time.fixedDeltaTime);
+            currentRollAngle = Mathf.Lerp(currentRollAngle, targetRoll, tiltSmoothing * Time.fixedDeltaTime);
+
+            if (visualModel == null)
             {
-                Quaternion deltaRot = Quaternion.Euler(0f, currentYawRate * Time.fixedDeltaTime, 0f);
-                rb.MoveRotation(rb.rotation * deltaRot);
+                // Apply pitch & roll directly to the drone body when no separate child visualModel is used
+                rb.MoveRotation(Quaternion.Euler(currentPitchAngle, currentYawAngle, currentRollAngle));
+            }
+            else if (Mathf.Abs(currentYawRate) > 0.01f)
+            {
+                rb.MoveRotation(flatYaw);
             }
         }
 
         private void HandleMovementFixed()
         {
-            Vector3 targetVelocity = (transform.forward * (forwardInput * moveSpeed))
+            Vector3 flatForward = Quaternion.Euler(0f, currentYawAngle, 0f) * Vector3.forward;
+            Vector3 targetVelocity = (flatForward * (forwardInput * moveSpeed))
                                    + (Vector3.up * (verticalInput * verticalSpeed));
 
             if (transform.position.y >= maxAltitude && targetVelocity.y > 0f)
@@ -218,15 +249,7 @@ namespace DroneCombat
         {
             if (visualModel == null) return;
 
-            // Pitch forward/back based on actual forward velocity
-            float forwardSpeedRatio = Mathf.Clamp(Vector3.Dot(currentVelocity, transform.forward) / moveSpeed, -1f, 1f);
-            float pitchAngle = forwardSpeedRatio * maxPitchTilt;
-
-            // Bank (roll) into turns based on current yaw rate
-            float yawRatio = Mathf.Clamp(currentYawRate / yawSpeed, -1f, 1f);
-            float rollAngle = -yawRatio * maxRollTilt;
-
-            Quaternion targetRot = Quaternion.Euler(pitchAngle, 0f, rollAngle);
+            Quaternion targetRot = Quaternion.Euler(currentPitchAngle, 0f, currentRollAngle);
             visualModel.localRotation = Quaternion.Slerp(visualModel.localRotation, targetRot, tiltSmoothing * Time.deltaTime);
 
             // Subtle hover bobbing
