@@ -53,6 +53,9 @@ namespace DroneCombat
         private float forwardInput;
         private float verticalInput;
         private float yawInput;
+        private float mobileForwardInput;
+        private float mobileVerticalInput;
+        private float mobileYawInput;
         private Vector3 visualInitialLocalPos;
         private float nextFireTime;
         private bool controlsEnabled = true;
@@ -127,19 +130,42 @@ namespace DroneCombat
             }
         }
 
+        public void SetMobileInput(float forward, float yaw, float vertical)
+        {
+            mobileForwardInput = Mathf.Clamp(forward, -1f, 1f);
+            mobileYawInput = Mathf.Clamp(yaw, -1f, 1f);
+            mobileVerticalInput = Mathf.Clamp(vertical, -1f, 1f);
+        }
+
+        public void TriggerMobileFire()
+        {
+            if (!controlsEnabled) return;
+            if (GameManager.Instance != null && !GameManager.Instance.IsGameActive) return;
+
+            if (Time.time >= nextFireTime)
+            {
+                FireMissile();
+                nextFireTime = Time.time + fireCooldown;
+            }
+        }
+
         private void ReadMovementInputs()
         {
-            forwardInput = 0f;
-            if (Input.GetKey(KeyCode.W)) forwardInput += 1f;
-            if (Input.GetKey(KeyCode.S)) forwardInput -= 1f;
+            float kbForward = 0f;
+            if (Input.GetKey(KeyCode.W)) kbForward += 1f;
+            if (Input.GetKey(KeyCode.S)) kbForward -= 1f;
 
-            verticalInput = 0f;
-            if (Input.GetKey(KeyCode.Q)) verticalInput += 1f; // Q = Ascend
-            if (Input.GetKey(KeyCode.E)) verticalInput -= 1f; // E = Descend
+            float kbVertical = 0f;
+            if (Input.GetKey(KeyCode.Q)) kbVertical += 1f; // Q = Ascend
+            if (Input.GetKey(KeyCode.E)) kbVertical -= 1f; // E = Descend
 
-            yawInput = 0f;
-            if (Input.GetKey(KeyCode.A)) yawInput -= 1f;
-            if (Input.GetKey(KeyCode.D)) yawInput += 1f;
+            float kbYaw = 0f;
+            if (Input.GetKey(KeyCode.A)) kbYaw -= 1f;
+            if (Input.GetKey(KeyCode.D)) kbYaw += 1f;
+
+            forwardInput = Mathf.Clamp(kbForward + mobileForwardInput, -1f, 1f);
+            verticalInput = Mathf.Clamp(kbVertical + mobileVerticalInput, -1f, 1f);
+            yawInput = Mathf.Clamp(kbYaw + mobileYawInput, -1f, 1f);
         }
 
         private void HandleYawFixed()
@@ -261,7 +287,7 @@ namespace DroneCombat
         {
             if (rotors == null || rotors.Length == 0) return;
 
-            bool isAscendingOrMoving = Input.GetKey(KeyCode.Q) || currentVelocity.sqrMagnitude > 0.5f;
+            bool isAscendingOrMoving = verticalInput > 0.1f || currentVelocity.sqrMagnitude > 0.5f;
             float spinSpeed = isAscendingOrMoving ? boostRotorSpeed : idleRotorSpeed;
 
             Vector3 worldSpinAxis = transform.TransformDirection(rotorSpinAxis.normalized);

@@ -6,6 +6,15 @@ This file tracks all changes, additions, and architectural decisions made by the
 
 ## Change Log
 
+### [2026-12-10] — Added Mobile Touch Controls & Auto-Detect Toggle Scripts
+- **Created:**
+  - `Assets/Scripts/UI/VirtualJoystick.cs` — On-screen touch joystick (`Horizontal` = Yaw, `Vertical` = Forward/Back).
+  - `Assets/Scripts/UI/HoldButton.cs` — Press-and-hold UI button handler for Ascend / Descend.
+  - `Assets/Scripts/UI/MobileControlsManager.cs` — Auto-detects mobile/handheld devices at `Start()`, provides `ToggleMobileControls()` for the corner icon button, and forwards touch inputs + Fire button to `DroneController`.
+- **Updated:**
+  - `Assets/Scripts/Player/DroneController.cs` — Added `SetMobileInput()` and `TriggerMobileFire()` so keyboard and touch inputs combine cleanly.
+  - `Assets/sprites/watermarked_img_12843685632106551298.png` & `watermarked_img_73812416106332065571.png` — Converted from misnamed WebP to true `PNG RGBA` so Unity imports them cleanly.
+
 ### [2026-12-08] — Enabled Real-Time Pitch & Roll Banking Without Separate `visualModel`
 - **Updated:**
   - `Assets/Scripts/Player/DroneController.cs` — Applied smooth pitch (`W/S`) and roll/bank (`A/D`) directly to `rb.MoveRotation()` when `visualModel` is `null` (using horizontal `currentYawAngle` for flight forward direction).
