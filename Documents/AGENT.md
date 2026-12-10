@@ -6,6 +6,15 @@ This file tracks all changes, additions, and architectural decisions made by the
 
 ## Change Log
 
+### [2026-12-10] — Synced `README.md` & `Game_Physics_And_Parameters.xlsx` for Mobile Controls
+- **Updated:**
+  - `README.md` — Added Mobile Touch Controls to the Controls table and Features Implemented section.
+  - `Documents/Game_Physics_And_Parameters.xlsx` — Added `VirtualJoystick.cs` (`handleRange`, `deadZone`) and `MobileControlsManager.cs` (`autoDetectMobileOnStart`) parameters, and updated `DroneCameraFollow` notes.
+
+### [2026-12-10] — Fixed Initial Health Bar Showing `0` at Startup
+- **Updated:**
+  - `Assets/Scripts/Managers/GameManager.cs` — Explicitly initialized `uiManager.UpdateHealthBar(playerDrone.CurrentHealth, playerDrone.MaxHealth)` in `Start()` so script execution order between `DroneHealth.Start()` and `GameManager.Start()` no longer leaves the health bar at `0`.
+
 ### [2026-12-10] — Added Mobile Touch Controls & Auto-Detect Toggle Scripts
 - **Created:**
   - `Assets/Scripts/UI/VirtualJoystick.cs` — On-screen touch joystick (`Horizontal` = Yaw, `Vertical` = Forward/Back).

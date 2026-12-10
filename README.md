@@ -9,14 +9,15 @@ A functional Unity 3D prototype built for the **Unity Game Programmer Skill Asse
 
 ## Controls
 
-| Action | Key / Input |
-| :--- | :--- |
-| Move Forward / Backward | `W` / `S` |
-| Yaw Left / Right | `A` / `D` |
-| Ascend | `Q` |
-| Descend | `E` |
-| Fire Missile | `Spacebar` |
-| UI Navigation | Mouse Click (`Play` / `Restart`) |
+| Action | Desktop (Keyboard / Mouse) | Mobile (Touch UI) |
+| :--- | :--- | :--- |
+| Move Forward / Backward | `W` / `S` | Virtual Joystick (Up / Down) |
+| Yaw Left / Right | `A` / `D` | Virtual Joystick (Left / Right) |
+| Ascend | `Q` | Ascend (`▲`) Hold Button |
+| Descend | `E` | Descend (`▼`) Hold Button |
+| Fire Missile | `Spacebar` | Fire (`🚀`) Button |
+| Toggle Mobile Controls | Click Touch Toggle Icon | Tap Touch Toggle Icon *(auto-enabled on mobile)* |
+| UI Navigation | Mouse Click (`Play` / `Restart`) | Tap (`Play` / `Restart`) |
 
 ---
 
@@ -39,8 +40,9 @@ A functional Unity 3D prototype built for the **Unity Game Programmer Skill Asse
 ### 4. Target Objects
 - **Dummy Targets (`TargetObject.cs`):** Static targets tagged `"Target"` that are destroyed on missile impact and update the remaining target counter.
 
-### 5. UI & Game Loop
-- **HUD & Menus (`UIManager.cs`, `GameManager.cs`):** Play Menu, active HUD (center crosshair, drone HP bar + text, remaining Enemies & Targets counters, Restart button), Respawn banner, and Win screen when all enemies and targets are cleared.
+### 5. UI, Mobile Touch Controls & Game Loop
+- **HUD & Menus (`UIManager.cs`, `GameManager.cs`):** Play Menu (with custom title banner & app icon), active HUD (center crosshair, drone HP bar + text initialized at startup, remaining Enemies & Targets counters, Restart button), Respawn banner, and Win screen when all enemies and targets are cleared.
+- **Mobile Touch Controls (`VirtualJoystick.cs`, `HoldButton.cs`, `MobileControlsManager.cs`):** Auto-detects mobile/handheld platforms at startup (`Application.isMobilePlatform || SystemInfo.deviceType == DeviceType.Handheld`) and includes a corner `TouchToggleButton` to show/hide the on-screen virtual joystick, ascend/descend hold buttons, and missile fire button on any device.
 
 ---
 

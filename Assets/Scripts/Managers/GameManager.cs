@@ -50,6 +50,11 @@ namespace DroneCombat
             {
                 uiManager.ShowPlayMenu();
                 uiManager.UpdateCounters(activeEnemies.Count, activeTargets.Count);
+
+                if (playerDrone != null)
+                {
+                    uiManager.UpdateHealthBar(playerDrone.CurrentHealth, playerDrone.MaxHealth);
+                }
             }
         }
 
